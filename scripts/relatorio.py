@@ -141,7 +141,7 @@ def page_frame(canvas, doc):
     canvas.line(18 * mm, 16 * mm, w - 18 * mm, 16 * mm)
     canvas.setFillColor(MUTED)
     canvas.setFont("Arial", 7)
-    canvas.drawString(18 * mm, 11 * mm, "Amostra fictícia em MySQL 8.4  •  25/11/2026")
+    canvas.drawString(18 * mm, 11 * mm, "Amostra fictícia em MySQL 8.4")
     canvas.drawRightString(w - 18 * mm, 11 * mm, f"Página {doc.page}")
     canvas.restoreState()
 
@@ -152,7 +152,7 @@ story = []
 story += [Spacer(1, 18 * mm), P("GIRO", "LabelCustom"), P("Estoque confiável.<br/>Decisões no tempo certo.", "TitleCustom"),
           P("Projeto Startup de Dados  |  Avaliação A3  |  Análise de Dados e Big Data", "SubtitleCustom"),
           Spacer(1, 7 * mm),
-          P("Evidências verificadas em 25/11/2026", "SubtitleCustom"),
+          P("Banco validado em 25/11/2026; interface revisada em 02/12/2026", "SubtitleCustom"),
           Spacer(1, 12 * mm), heading("4.1  Problema e visão"),
           P("Varejistas com grande volume de transações perdem vendas por ruptura de estoque e descartam produtos vencidos. O GIRO registra produtos, clientes, entradas por lote, vendas e perdas. O histórico permite alertas de reposição e validade e análises de vendas por cliente."),
           P("<b>Público-alvo:</b> gestor de estoque de uma operação varejista centralizada. <b>Proposta de valor:</b> saber o que repor, o que vender antes do vencimento e quanto capital está imobilizado. A amostra é sintética e todos os clientes são fictícios."),
@@ -293,7 +293,7 @@ story.append(PageBreak())
 story += [heading("4.7  Limitações e próximos passos"),
           P("A base cobre itens embalados em quantidades inteiras de um centro de estoque. O cliente é fictício e opcional na venda; não há cadastro real, autenticação de operadores, integração com caixa ou pedido automático ao fornecedor. O gerador cria volume para a apresentação, mas não demonstra desempenho em produção nem redução real de perdas. A regra de reposição usa média de sete dias, prazo de entrega mais dois dias e piso mínimo; não modela promoção nem sazonalidade."),
           P("Em 100x do volume testado, seriam cerca de 75 milhões de vendas e baixas correspondentes. Seria preciso medir concorrência e latência, avaliar particionamento por data, agregados, replicação e políticas de arquivamento. Para vários centros, acrescentar store_id, isolamento e perfis por unidade, além de automatizar backup e recuperação. Operação offline exigiria sincronização, ainda não implementada."),
-          sub("Aprendizado técnico para o grupo revisar"),
+          sub("Aprendizado técnico para revisão"),
           P("Um alerta confiável depende primeiro de uma definição precisa de saldo. Lote, venda e baixa precisam estar ligados por chaves, restrições e transações. A escolha de MySQL prioriza controle relacional, multiusuário e inspeção da base. O custo de operar o servidor é uma troca consciente."),
           sub("Defesa oral sugerida"),
           P("'Escolhemos MySQL porque estoque depende de relações entre produto, lote, venda, cliente e baixa, com integridade referencial e transações. Carregamos mais de 2 mil produtos, 500 mil clientes fictícios e 750 mil vendas. Sete consultas respondem perguntas de negócio; a oitava confere a qualidade. Testamos o gatilho de saldo, a restauração do dump e os fluxos do site. O Redis guarda só cache. A arquitetura ainda tem um centro de estoque; múltiplos centros exigiriam identificador e isolamento.'"),
@@ -307,27 +307,31 @@ story += [heading("4.7  Limitações e próximos passos"),
 def screenshot(name):
     path = ROOT / "evidencias" / name
     with PILImage.open(path) as source:
-        preview = source.crop((0, 0, source.width, min(source.height, 900)))
+        preview = source.crop((0, 0, source.width, min(source.height, 600 if source.width < 600 else 900)))
         stream = BytesIO()
         preview.save(stream, format="PNG")
     stream.seek(0)
-    flowable = Image(stream, width=400, height=400 * preview.height / preview.width)
+    width = min(400, 350 * preview.width / preview.height)
+    flowable = Image(stream, width=width, height=width * preview.height / preview.width)
     flowable.hAlign = "CENTER"
     return flowable
 
 
 story += [PageBreak(), heading("Apêndice — fluxos na aplicação"),
           P("Capturas reais da interface local conectada ao MySQL. O roteiro completo para demonstrar cada ação está em docs/GUIA_DE_USO_PITCH.md; os scripts de validação estão em scripts/testar_front.py e scripts/testar_fluxo_web.py."),
-          sub("1. Visão geral, indicadores e prioridades"), screenshot("giro_visao_geral.png"),
-          Spacer(1, 3 * mm), sub("2. Catálogo com busca e paginação"), screenshot("giro_produtos.png"),
+          sub("1. Início operacional com prioridades"), screenshot("giro_visao_geral.png"),
+          Spacer(1, 3 * mm), sub("2. Dashboards com indicadores e gráficos"), screenshot("giro_dashboards.png"),
           PageBreak(), heading("Apêndice — operação comprovada"),
           P("O teste de navegador cadastra produto sem informar ID, edita o cadastro, registra entrada, recusa venda acima do saldo, vende com cliente, registra perda e confere o saldo final e o histórico."),
-          sub("3. Venda com prévia de valor e seleção de cliente"), screenshot("giro_registro_venda.png"),
-          Spacer(1, 3 * mm), sub("4. Perda com motivo obrigatório"), screenshot("giro_registro_perda.png")]
+          sub("3. Catálogo com busca e paginação"), screenshot("giro_produtos.png"),
+          Spacer(1, 3 * mm), sub("4. Venda com prévia de valor e seleção de cliente"), screenshot("giro_registro_venda.png"),
+          PageBreak(), heading("Apêndice — operação em telas menores"),
+          sub("5. Perda com motivo obrigatório"), screenshot("giro_registro_perda.png"),
+          Spacer(1, 3 * mm), sub("6. Início em largura de celular"), screenshot("giro_mobile.png")]
 
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
 doc = SimpleDocTemplate(str(OUTPUT), pagesize=A4, leftMargin=15 * mm, rightMargin=15 * mm,
                         topMargin=20 * mm, bottomMargin=20 * mm,
-                        title="GIRO - Relatório A3", author="Grupo GIRO")
+                        title="GIRO - Relatório A3", author="GIRO")
 doc.build(story, onFirstPage=page_frame, onLaterPages=page_frame)
 print(OUTPUT)

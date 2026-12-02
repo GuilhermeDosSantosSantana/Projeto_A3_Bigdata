@@ -19,11 +19,19 @@ def main():
         page.on("pageerror", lambda error: errors.append(str(error)))
         response = page.goto("http://127.0.0.1:3000/", wait_until="domcontentloaded")
         assert response and response.status == 200
-        page.locator("#scale-customers").get_by_text("500.000").wait_for(timeout=60000)
+        page.locator("#alerts .alert-card").first.wait_for(timeout=60000)
+        assert page.locator("#view-overview").is_visible()
+        assert not page.locator("#view-dashboard").is_visible()
         assert not any(word in page.locator("body").inner_text() for word in ("A3", "MySQL", "Redis"))
         page.screenshot(path=str(EVIDENCE / "giro_visao_geral.png"), full_page=True)
 
-        page.locator('.nav-item[data-view="products"]').click()
+        page.locator('.primary-nav .nav-item[data-view="dashboard"]').click()
+        page.locator("#scale-customers").get_by_text("500.000").wait_for(timeout=60000)
+        assert page.locator("#sales-chart .bar-item").count() == 7
+        assert page.locator("#mix-legend .legend-row").count() > 0
+        page.screenshot(path=str(EVIDENCE / "giro_dashboards.png"), full_page=True)
+
+        page.locator('.primary-nav .nav-item[data-view="products"]').click()
         page.wait_for_function("document.querySelectorAll('#product-rows tr').length === 12", timeout=30000)
         assert page.locator("#product-rows tr").count() == 12
         page.locator("#products-next").click()
@@ -32,7 +40,7 @@ def main():
         page.locator("#products-page").get_by_text("Página 1").wait_for()
         page.screenshot(path=str(EVIDENCE / "giro_produtos.png"), full_page=True)
 
-        page.locator('.top-actions [data-action="product"]').click()
+        page.locator('#view-products [data-action="product"]').click()
         assert page.locator('#action-dialog [name="id"]').count() == 0
         assert "automaticamente" in page.locator("#dialog-help").inner_text()
         page.locator('#action-dialog [name="sku"]').fill(sku)
@@ -81,8 +89,8 @@ def main():
         assert "17 un" in body and "Lotes recebidos" in body and "Baixas recentes" in body
         page.locator("#close-detail").click()
 
-        page.locator('.nav-item[data-view="overview"]').click()
-        page.locator('[data-action="loss"]').click()
+        page.locator('.primary-nav .nav-item[data-view="overview"]').click()
+        page.locator('#view-overview [data-action="loss"]').click()
         page.locator("#product-search").fill(sku)
         page.locator("#product-results").get_by_text(sku).wait_for(timeout=10000)
         page.locator("#product-results [data-pick-product]").first.click()
@@ -92,13 +100,13 @@ def main():
         page.locator("#submit-dialog").click()
         page.locator("#action-dialog").wait_for(state="hidden", timeout=30000)
 
-        page.locator('.nav-item[data-view="products"]').click()
+        page.locator('.primary-nav .nav-item[data-view="products"]').click()
         page.locator("#product-rows").get_by_text(sku).wait_for(timeout=30000)
         page.locator('#product-rows [data-detail-product]').first.click()
         page.locator("#detail-body").get_by_text("15 un").wait_for(timeout=10000)
         page.locator("#close-detail").click()
 
-        page.locator('.nav-item[data-view="movements"]').click()
+        page.locator('.primary-nav .nav-item[data-view="movements"]').click()
         page.locator("#movement-rows").get_by_text(sku).first.wait_for(timeout=30000)
         assert sku in page.locator("#movement-rows").inner_text()
         page.locator("#movement-filter").select_option("ENTRY")
@@ -107,7 +115,7 @@ def main():
         page.locator("#movement-rows").get_by_text(sku).first.wait_for()
         page.screenshot(path=str(EVIDENCE / "giro_movimentacoes.png"), full_page=True)
 
-        page.locator('.nav-item[data-view="customers"]').click()
+        page.locator('.primary-nav .nav-item[data-view="customers"]').click()
         page.locator("#customer-directory-search").fill("CLI-001")
         page.locator('[data-detail-customer="1"]').wait_for(timeout=10000)
         page.locator('[data-detail-customer="1"]').click()
@@ -120,12 +128,33 @@ def main():
         mobile = browser.new_page(viewport={"width": 390, "height": 844})
         mobile.on("pageerror", lambda error: errors.append(str(error)))
         mobile.goto("http://127.0.0.1:3000/", wait_until="domcontentloaded")
+        mobile.locator("#alerts .alert-card").first.wait_for(timeout=60000)
+        mobile.locator("#mobile-menu summary").click()
+        assert mobile.locator('#mobile-menu [data-view="customers"]').is_visible()
+        mobile.locator('#mobile-menu [data-view="dashboard"]').click()
         mobile.locator("#scale-customers").get_by_text("500.000").wait_for(timeout=60000)
-        assert mobile.locator('.nav-item[data-view="customers"]').is_visible()
+        assert not mobile.locator("#mobile-menu").evaluate("element => element.open")
+        assert mobile.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        mobile.locator("#mobile-menu summary").click()
+        mobile.locator('#mobile-menu [data-view="overview"]').click()
+        mobile.wait_for_timeout(850)
         mobile.screenshot(path=str(EVIDENCE / "giro_mobile.png"), full_page=True)
+        mobile.close()
+
+        narrow = browser.new_page(viewport={"width": 320, "height": 844})
+        narrow.goto("http://127.0.0.1:3000/", wait_until="domcontentloaded")
+        narrow.locator("#alerts .alert-card").first.wait_for(timeout=60000)
+        assert narrow.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        narrow.close()
+
+        reduced = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+        reduced.goto("http://127.0.0.1:3000/", wait_until="domcontentloaded")
+        duration = reduced.locator("#view-overview").evaluate("element => getComputedStyle(element).animationDuration")
+        assert duration in ("1e-05s", "0.00001s", "0s"), duration
+        reduced.close()
         assert not errors, errors
         browser.close()
-    print(f"OK: navegacao, paginacao, cadastro {sku}, ID automatico, edicao, entrada, recusa por estoque, venda, perda, cliente e mobile")
+    print(f"OK: inicio, dashboards, navegacao, paginacao, cadastro {sku}, ID automatico, edicao, entrada, recusa por estoque, venda, perda, cliente, mobile e movimento reduzido")
 
 
 if __name__ == "__main__":

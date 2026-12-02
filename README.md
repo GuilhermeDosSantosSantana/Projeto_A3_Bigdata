@@ -18,8 +18,8 @@ Os numeros acima incluem os registros de demonstracao e podem crescer ao usar a 
 
 Para instalar em outro Windows, baixe apenas [INSTALAR_GIRO.bat](INSTALAR_GIRO.bat) e execute-o. Ele baixa o projeto do GitHub, instala Python 3.13, Visual C++ Runtime, MySQL 8.4 e Workbench via `winget`, instala as bibliotecas Python em `.venv` e restaura o backup compactado. A senha `root` do MySQL e solicitada localmente, sem aparecer na tela. Veja [o guia da equipe](docs/INSTALACAO_EQUIPE.md). Se o MySQL Configurator ainda nao estiver concluido, finalize-o e execute o mesmo `.bat` de novo.
 
-1. De dois cliques em `INICIAR_GIRO.cmd`. O atalho inicia o MySQL e o servidor web local, se necessario, e abre o painel em `http://127.0.0.1:3000`.
-2. O painel mostra clientes, vendas, produtos, estoque, alertas e receita diretamente da base `giro_a3`.
+1. De dois cliques em `INICIAR_GIRO.cmd`. O atalho inicia o MySQL e o servidor web local, se necessario, e abre o sistema em `http://127.0.0.1:3000`.
+2. `Inicio` mostra prioridades, atividade recente e acoes rapidas. `Dashboards` reune volume, indicadores e graficos diretamente da base `giro_a3`.
 3. Use **Novo produto**, **Registrar entrada**, **Registrar venda** (com busca opcional de cliente) e **Registrar perda**. Depois confira o mesmo registro no MySQL Workbench.
 4. Para iniciar somente o banco e abrir o Workbench, use `INICIAR_MYSQL_GIRO.cmd`.
 
@@ -31,7 +31,7 @@ Para a apresentacao, siga [o guia de cada fluxo](docs/GUIA_DE_USO_PITCH.md). Par
 
 Teste de ponta a ponta: `python -m scripts.testar_fluxo_web` cria um produto sintetico, duas entradas, uma venda associada a cliente e uma perda; tambem confirma que uma venda sem saldo e recusada. O teste deixa esses dados de demonstracao no banco.
 
-Teste visual: `python -m scripts.testar_front` abre o Edge em modo automatico, percorre navegacao, cadastro, edicao, entrada, venda, perda, busca e paginacao, e atualiza os prints. Tambem deixa dados sinteticos identificados por SKU `UI-*`.
+Teste visual: `python -m scripts.testar_front` abre o Edge em modo automatico, percorre as cinco telas, cadastro, edicao, entrada, venda, perda, busca, paginacao e menu movel, e atualiza os prints. Tambem deixa dados sinteticos identificados por SKU `UI-*`.
 
 ## Abrir e mostrar
 

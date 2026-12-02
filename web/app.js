@@ -48,12 +48,9 @@ function renderDashboard() {
   $('#scale-customers').textContent = number(metrics.customers);
   $('#scale-sales').textContent = number(metrics.sales);
   $('#scale-products').textContent = number(metrics.products);
-  $('#hero-scale').textContent = number(metrics.customers);
   $('#chart-total').textContent = money(metrics.revenue_7d_cents);
   $('#mix-total').textContent = compactMoney(metrics.stock_value_cents);
   $('#mix-total').title = money(metrics.stock_value_cents);
-  $('#side-title').textContent = metrics.products_at_risk ? `${number(metrics.products_at_risk)} produtos para repor` : 'Estoque acompanhado';
-  $('#side-copy').textContent = metrics.products_at_risk ? 'Abra Produtos para ver as prioridades e registrar uma entrada.' : 'Acompanhe as entradas, vendas e perdas do dia.';
   renderChart(trend);
   renderMix(category_totals);
   renderAlerts(alert_products, batches);
@@ -69,7 +66,8 @@ function renderChart(trend) {
     return { label: new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(date).replace('.', ''), value: byDay[key] || 0 };
   });
   const max = Math.max(1, ...days.map((item) => item.value));
-  $('#sales-chart').innerHTML = days.map((item, index) => `<div class="bar-item ${index === 6 ? 'today' : ''}" title="${esc(money(item.value))}"><div class="bar-track"><span class="bar" style="height:${Math.max(3, Math.round(item.value / max * 100))}%"></span></div><b>${esc(item.label)}</b></div>`).join('');
+  $('#sales-chart').innerHTML = days.map((item, index) => `<div class="bar-item ${index === 6 ? 'today' : ''}" title="${esc(money(item.value))}"><div class="bar-track"><span class="bar" style="height:${Math.max(3, Math.round(item.value / max * 100))}%"></span></div><b>${esc(item.label)}</b></div>`).join('')
+    + (days.every((item) => item.value === 0) ? '<p class="chart-empty">Sem vendas nos últimos 7 dias</p>' : '');
 }
 
 function renderMix(categories) {
@@ -98,7 +96,7 @@ function renderAlerts(products, batches) {
 }
 
 function renderRecent(recent) {
-  $('#movement-list').innerHTML = recent.map((item) => {
+  $('#movement-list').innerHTML = recent.slice(0, 5).map((item) => {
     const label = { ENTRY: 'Entrada', SALE: 'Venda', LOSS: 'Perda' }[item.kind];
     const sign = item.kind === 'ENTRY' ? '+' : '−';
     return `<div class="movement ${item.kind.toLowerCase()}"><span class="movement-icon">${sign}</span><div><strong>${esc(label)} · ${esc(item.product)}</strong><small>${esc(item.detail || '')} · ${esc(dateTime(item.at))}</small></div><b>${sign}${number(item.quantity)}</b></div>`;
@@ -106,18 +104,26 @@ function renderRecent(recent) {
 }
 
 const viewInfo = {
-  overview: ['Visão geral', 'Acompanhe os indicadores e prioridades do dia.'],
+  overview: ['Bom dia, vamos ao que importa.', 'Prioridades e atividade recente do estoque.', 'INÍCIO'],
   products: ['Produtos', 'Consulte saldos, cadastros e lotes.'],
   movements: ['Movimentações', 'Confira entradas, vendas e perdas.'],
   customers: ['Clientes', 'Consulte clientes e compras registradas.'],
+  dashboard: ['Dashboards', 'Indicadores e tendências do estoque.'],
 };
 function setView(view) {
   if (!viewInfo[view]) view = 'overview';
   state.view = view;
   document.querySelectorAll('.view').forEach((element) => { element.hidden = element.id !== `view-${view}`; });
-  document.querySelectorAll('.nav-item').forEach((element) => { element.classList.toggle('active', element.dataset.view === view); });
+  document.querySelectorAll('.nav-item').forEach((element) => {
+    const active = element.dataset.view === view;
+    element.classList.toggle('active', active);
+    if (active) element.setAttribute('aria-current', 'page');
+    else element.removeAttribute('aria-current');
+  });
   $('#page-title').textContent = viewInfo[view][0];
   $('#page-subtitle').textContent = viewInfo[view][1];
+  $('#section-label').textContent = viewInfo[view][2] || viewInfo[view][0].toLocaleUpperCase('pt-BR');
+  $('#mobile-menu').open = false;
   if (view === 'products') loadProducts();
   if (view === 'movements') loadMovements();
   if (view === 'customers' && $('#customer-directory-search').value.trim().length >= 2) loadCustomers();
@@ -371,12 +377,14 @@ document.addEventListener('click', (event) => {
   if (customerDetail) { showCustomer(customerDetail.dataset.detailCustomer); return; }
   const action = event.target.closest('[data-action]');
   if (action) {
+    $('#operation-menu').open = false;
     if ($('#detail-dialog').open) $('#detail-dialog').close();
     openDialog(action.dataset.action, action.dataset.product || null);
     return;
   }
   const view = event.target.closest('[data-view]');
   if (view) {
+    $('#operation-menu').open = false;
     if (window.location.hash.slice(1) === view.dataset.view) setView(view.dataset.view);
     else window.location.hash = view.dataset.view;
   }
@@ -395,5 +403,6 @@ $('#close-dialog').addEventListener('click', () => $('#action-dialog').close());
 $('#cancel-dialog').addEventListener('click', () => $('#action-dialog').close());
 $('#close-detail').addEventListener('click', () => $('#detail-dialog').close());
 window.addEventListener('hashchange', () => setView(location.hash.slice(1)));
+$('#date-mark').textContent = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
 setView(location.hash.slice(1));
 loadDashboard();

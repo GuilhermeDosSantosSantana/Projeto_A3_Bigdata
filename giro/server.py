@@ -17,6 +17,9 @@ STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/fonts/dm-sans-latin.woff2": ("fonts/dm-sans-latin.woff2", "font/woff2"),
+    "/fonts/playfair-latin.woff2": ("fonts/playfair-latin.woff2", "font/woff2"),
+    "/fonts/playfair-italic-latin.woff2": ("fonts/playfair-italic-latin.woff2", "font/woff2"),
 }
 POST_ROUTES = {
     "/api/products": db.add_product,
